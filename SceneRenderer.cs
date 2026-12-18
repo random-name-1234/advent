@@ -18,15 +18,17 @@ public sealed class SceneRenderer : IDisposable
     private readonly ISceneTransitionRenderer transitionRenderer;
 
     public SceneRenderer(Action<Image<Rgba32>>? clockOverlayRenderer = null)
+        : this(clockOverlayRenderer, new SnowSceneOverlay())
+    {
+    }
+
+    internal SceneRenderer(Action<Image<Rgba32>>? clockOverlayRenderer, ISceneOverlay? seasonalOverlay)
     {
         Img = new Image<Rgba32>(Width, Height);
         drawClockOverlay = clockOverlayRenderer ?? clockRenderer.Draw;
         transitionRenderer = new FadingSceneTransitionRenderer(Img.Width, Img.Height);
-        overlays =
-        [
-            new SnowSceneOverlay(),
-            new ClockSceneOverlay(drawClockOverlay)
-        ];
+        var clock = new ClockSceneOverlay(drawClockOverlay);
+        overlays = seasonalOverlay is null ? [clock] : [seasonalOverlay, clock];
     }
 
     private readonly Lock frameLock = new();

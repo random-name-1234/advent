@@ -50,7 +50,7 @@ public class SceneOrchestrationTests
     [Fact]
     public void QueuedScene_IsActivatedElapsedAndDrawn_WhenStillActive()
     {
-        using var renderer = new SceneRenderer();
+        using var renderer = CreatePixelRenderer(3);
         var playbackEngine = new ScenePlaybackEngine();
         var special = new TestSpecialScene
         {
@@ -70,9 +70,25 @@ public class SceneOrchestrationTests
     }
 
     [Fact]
+    public void SeasonalOverlay_DrawsOverSceneAndUnderClock()
+    {
+        using var renderer = new SceneRenderer(img => img[9, 9] = new Rgba32(0, 255, 0), new FixedSnowOverlay());
+        var scene = new TestSpecialScene
+        {
+            IsActive = true,
+            OnDraw = img => img[8, 8] = new Rgba32(255, 0, 0)
+        };
+
+        renderer.AdvanceAndRender(TimeSpan.FromMilliseconds(20), scene);
+
+        Assert.Equal(new Rgba32(255, 255, 255), renderer.Img[8, 8]);
+        Assert.Equal(new Rgba32(0, 255, 0), renderer.Img[9, 9]);
+    }
+
+    [Fact]
     public void QueuedScene_DrawsClockOverlayAfterScene_WhenSceneDoesNotHideTime()
     {
-        using var renderer = new SceneRenderer(img => img[4, 4] = new Rgba32(0, 255, 0));
+        using var renderer = CreatePixelRenderer(4);
         var playbackEngine = new ScenePlaybackEngine();
         var special = new TestSpecialScene
         {
@@ -91,7 +107,7 @@ public class SceneOrchestrationTests
     [Fact]
     public void QueuedScene_SuppressesClockOverlay_WhenSceneHidesTime()
     {
-        using var renderer = new SceneRenderer(img => img[5, 5] = new Rgba32(0, 255, 0));
+        using var renderer = CreatePixelRenderer(5);
         var playbackEngine = new ScenePlaybackEngine();
         var special = new TestSpecialScene
         {
@@ -110,7 +126,7 @@ public class SceneOrchestrationTests
     [Fact]
     public void QueuedFadingScene_CrossfadesClockDuringTransition()
     {
-        using var renderer = new SceneRenderer(img => img[6, 6] = new Rgba32(0, 255, 0));
+        using var renderer = CreatePixelRenderer(6);
         var playbackEngine = new ScenePlaybackEngine();
         var special = new FadingScene(new TestSpecialScene
         {
@@ -131,7 +147,7 @@ public class SceneOrchestrationTests
     [Fact]
     public void QueuedFadingScene_KeepsClockHiddenAtStartOfFadeOut_ThenCrossfadesItBackIn()
     {
-        using var renderer = new SceneRenderer(img => img[7, 7] = new Rgba32(0, 255, 0));
+        using var renderer = CreatePixelRenderer(7);
         var playbackEngine = new ScenePlaybackEngine();
         var special = new FadingScene(new TestSpecialScene
         {
@@ -160,7 +176,7 @@ public class SceneOrchestrationTests
     [Fact]
     public void QueuedClockFadingScene_FadesClockOutBeforeActivatingInnerScene()
     {
-        using var renderer = new SceneRenderer(img => img[8, 8] = new Rgba32(0, 255, 0));
+        using var renderer = CreatePixelRenderer(8);
         var playbackEngine = new ScenePlaybackEngine();
         var innerScene = new TestSpecialScene
         {
@@ -188,7 +204,7 @@ public class SceneOrchestrationTests
     [Fact]
     public void QueuedClockFadingScene_FadesClockBackInAfterInnerSceneEnds()
     {
-        using var renderer = new SceneRenderer(img => img[9, 9] = new Rgba32(0, 255, 0));
+        using var renderer = CreatePixelRenderer(9);
         var playbackEngine = new ScenePlaybackEngine();
         var innerScene = new TestSpecialScene
         {
@@ -232,6 +248,21 @@ public class SceneOrchestrationTests
         Assert.Equal(1, special.ActivateCount);
         Assert.Equal(1, special.ElapsedCount);
         Assert.Equal(0, special.DrawCount);
+    }
+
+    // Random seasonal snow can cover the exact pixel used to measure a clock transition.
+    private static SceneRenderer CreatePixelRenderer(int coordinate) =>
+        new(img => img[coordinate, coordinate] = new Rgba32(0, 255, 0), seasonalOverlay: null);
+
+    private sealed class FixedSnowOverlay : ISceneOverlay
+    {
+        public void Advance(TimeSpan timeSpan) { }
+        public bool ShouldRender(SceneRenderFrame frame) => true;
+        public void Render(Image<Rgba32> image, SceneRenderFrame frame)
+        {
+            image[8, 8] = new Rgba32(255, 255, 255);
+            image[9, 9] = new Rgba32(255, 255, 255);
+        }
     }
 
     private static SceneControlService CreateControlService(bool isTestMode, out ScenePlaybackEngine playbackEngine)
