@@ -1,18 +1,22 @@
-# Home Dashboard -> Advent API v1
+# Board feed for Advent
 
-## Implementation request for the Home Dashboard service
+The Board provides `GET /api/output/advent/v1`. Advent's [background reader](../Data/Home/HomeSnapshotStore.cs)
+uses the full URL in `ADVENT_HOME_DASHBOARD_URL`. Keep the installed address in private configuration.
+If required, `ADVENT_HOME_DASHBOARD_TOKEN` supplies a dedicated read-only credential.
+Leave the URL unset for offline development. See [the parser](../Data/Home/HomeSnapshot.cs)
+and [fixture tests](../advent.Tests/HomeSnapshotTests.cs) for current consumer behaviour.
 
-Add a small, read-only, versioned projection for the Advent LED matrix app.
-Advent is a separate C#/.NET 10 process on `pi@192.168.1.163`, driving a 64x32
-landscape panel. The dashboard is on `http://192.168.1.4:8787` (Nakiska).
-This work belongs in the Home Dashboard repository, not Advent.
+## Historical API proposal
+
+The original request below records the design and example payloads. The Board now serves this feed.
+The former host address and rollout steps are obsolete. The `agile` field name is retained for compatibility.
 
 The first consumers are **Two Cats** (Barney/Beaker presence) and **Agile Power**
 (current tariff, upcoming prices and the next cheap period). Do not return HTML,
 pixel coordinates, display text, calendar contents, people locations, keys or
 other household state. The dashboard owns interpretation; Advent owns layout.
 
-## Endpoint
+### Endpoint
 
 `GET /api/output/advent/v1`
 
@@ -28,7 +32,7 @@ other household state. The dashboard owns interpretation; Advent owns layout.
   503 only if the projection service itself cannot answer. Never substitute
   sample data under a `live` source tag.
 
-## Response
+### Response
 
 This is a synthetic example, not live household information:
 
@@ -94,7 +98,7 @@ This is a synthetic example, not live household information:
 }
 ```
 
-## Contract rules
+### Contract rules
 
 - `schema_version` is integer 1. Additive fields are allowed; breaking changes
   require a new endpoint/version. All dates are ISO 8601 with explicit UTC offset,
@@ -110,7 +114,7 @@ This is a synthetic example, not live household information:
 - The two domains are independent: a failed pet feed must not hide Agile data.
 - No null-to-zero conversion, invented prices, or default `outdoors` locations.
 
-### Pets
+#### Pets
 
 - Return stable IDs `barney` and `beaker`, with names for human identification.
   Advent ignores unrecognised IDs. One missing cat does not invalidate the other.
@@ -126,7 +130,7 @@ This is a synthetic example, not live household information:
   arrival/departure vignette may follow a known-to-known location transition
   observed while Advent runs. Tracker recovery and startup must not create one.
 
-### Agile
+#### Agile
 
 - All prices are **VAT-inclusive pence per kWh**, numeric, finite, preserving
   negative prices. Do not send pounds, rounded integer pence, or standing charge.
@@ -150,7 +154,7 @@ This is a synthetic example, not live household information:
   freshness, and formats window times in `Europe/London` with `TODAY`/`TOMORROW`
   labels as appropriate.
 
-## Failure example
+### Failure example
 
 ```json
 {
@@ -166,7 +170,7 @@ This is a synthetic example, not live household information:
 }
 ```
 
-## Backend acceptance tests
+### Backend acceptance tests
 
 1. Endpoint projects cached data without triggering upstream I/O or mutations.
 2. Healthy live fixtures produce the above field types and enums.
@@ -181,22 +185,3 @@ This is a synthetic example, not live household information:
    windows and null when no published window qualifies.
 9. Freshness is based on source observations, not endpoint request time.
 10. No tokens, entity IDs, location coordinates or unrelated personal data leak.
-
-## Advent integration
-
-Configure the **full endpoint URL**:
-
-```sh
-ADVENT_HOME_DASHBOARD_URL=http://192.168.1.4:8787/api/output/advent/v1
-# Only if that endpoint requires a dedicated read-only credential:
-ADVENT_HOME_DASHBOARD_TOKEN=<read-only-token>
-```
-
-Advent will use background polling, immutable snapshots, explicit expiry and
-deterministic fixture previews. No HA/Sure Petcare/Octopus credentials or changes
-to Pi hardware configuration are required. Until this API ships, those two
-scenes remain unavailable in live mode but can be reviewed in the fixture gallery.
-
-Please implement in the dashboard repository, add an ADR and tests, deploy via
-its normal backed-up workflow, then report the endpoint URL and a redacted health
-check. Do not deploy or reconfigure Advent as part of the dashboard change.

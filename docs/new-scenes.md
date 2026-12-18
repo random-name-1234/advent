@@ -45,7 +45,8 @@ not precise observing predictions. The reference epoch and period come from
 
 ## Offline animation gallery
 
-From the repository directory:
+Run `./dev preview` after [local setup](../README.md#development).
+Open `artifacts/scene-gallery/index.html` directly, or serve a separate copy on loopback with the following commands.
 
 ```sh
 dotnet run --no-launch-profile -- --capture-new-scenes=/tmp/advent-scene-gallery
@@ -69,18 +70,13 @@ ADVENT_WEB_BIND=127.0.0.1 ADVENT_WEB_PORT=8090 dotnet run --no-launch-profile --
 ```
 
 The normal selector is at `http://127.0.0.1:8090/`, with the live framebuffer at
-`http://127.0.0.1:8090/preview`. Home-data scenes require the URL below to be set.
-The service described in [the API spec](home-dashboard-advent-api.md) was verified
-live on 2026-09-22: both pet and Agile domains passed Advent's readiness checks.
-No live household values are included in the checked-in fixtures or gallery.
+`http://127.0.0.1:8090/preview`. Home-data scenes require the private [Board feed URL](home-dashboard-advent-api.md).
+The September 2026 host address belongs to the retired dashboard. Use the configured Board endpoint.
+The checked-in fixtures and gallery contain synthetic values.
 
-```sh
-ADVENT_HOME_DASHBOARD_URL=http://192.168.1.4:8787/api/output/advent/v1
-# Optional, only for a dedicated read-only endpoint credential:
-ADVENT_HOME_DASHBOARD_TOKEN=<read-only-token>
-# Enable only after reviewing the new scenes:
-ADVENT_NEW_SCENES_IN_ROTATION=true
-```
+Set `ADVENT_HOME_DASHBOARD_URL` to the full URL ending in `/api/output/advent/v1` in private appliance configuration.
+Only set `ADVENT_HOME_DASHBOARD_TOKEN` for a dedicated read-only credential.
+After reviewing the scenes, `ADVENT_NEW_SCENES_IN_ROTATION=true` enables automatic playback.
 
 The full configured URL is polled every 30 seconds with a five-second timeout.
 Successful unavailable responses invalidate old state immediately; transport
@@ -105,7 +101,5 @@ misses, moon orientation, local day/night, weather codes, measured text fit,
 module readiness, explicit rotation opt-in, JSON versions/units, unknown/stale
 data, sample rejection, rate boundaries/DST and provider failures.
 
-No Pi or dashboard deployment is implicit. The published scene branch preserves
-main's existing output/scaling architecture and excludes the original development
-checkout's unrelated hardware experiments. A later deployment must follow the
-existing backed-up Pi 4 deployment procedure. See ADR 0022.
+Pi releases are manual. See [the Pi 4 rollout procedure](adr/0023-roll-out-reviewed-scenes-on-the-existing-pi4.md).
+Board updates run separately.

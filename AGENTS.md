@@ -1,12 +1,25 @@
 # AGENTS
 
-This file applies to the whole `advent` repo.
+This file is the shared guide for contributors, Codex and Claude throughout `advent`.
 
 ## Intent
 
 `advent` is a C#-first LED matrix appliance. It now spans scene playback, transitions, overlays, background data, web control, and multiple hardware backends.
 
 Treat [`docs/architecture-proposal.md`](docs/architecture-proposal.md) as the current design direction when making non-trivial changes.
+
+## Local workflow
+
+Use `./dev doctor` for setup, `./dev status` for the local checkout and `./dev impact` for changes since branching from `origin/main`.
+`./dev check` runs the .NET tests and responsive preview checks. `./dev preview` creates an offline gallery with synthetic data.
+Append `--json` to a command for structured output. See [development](README.md#development) for prerequisites.
+
+The display reads the Board's cached `GET /api/output/advent/v1` feed through [HomeSnapshotStore](Data/Home/HomeSnapshotStore.cs).
+Keep Board planning and device control outside Advent. Never use live devices for tests or put private configuration in Git.
+Use [fixture tests](advent.Tests/HomeSnapshotTests.cs) to check freshness, unknown locations and missing prices.
+
+`./dev release` only describes manual deployment. Deploy to a Pi only on explicit request.
+Keep Board releases separate. Preserve hardware configuration, private images and unrelated changes.
 
 ## C# Style
 
@@ -31,7 +44,9 @@ Treat [`docs/architecture-proposal.md`](docs/architecture-proposal.md) as the cu
 
 ## ADRs
 
-- Record significant architectural or cross-cutting decisions in [`docs/adr/`](docs/adr/).
+- Routine UI changes, fixes and refactors need only a brief description, regression check and verified result.
+- Before changing device behaviour, scheduling, persistence, authority, safety contracts or consequential architecture,
+  specify the behaviour, failure cases and verification in an [architecture decision record](docs/adr/).
 - Write ADRs as you go, not as a cleanup task later.
 - LLM agents working in this repo should do the same.
 - Use short sequential filenames: `0001-some-decision.md`, `0002-another-decision.md`, and so on.

@@ -8,6 +8,7 @@
 [![Pi 4 + Pi 5](https://img.shields.io/badge/Pi4%20%2B%20Pi5-supported-16a34a)](https://github.com/random-name-1234/advent)
 
 `advent` is a C#-first LED matrix scene runner for Raspberry Pi.
+Start with [local development](#development) or the [shared contributor guide](AGENTS.md).
 
 It started life as a festive matrix display and gradually picked up a few extra hobbies: clocks, weather, pixel-art chaos, message overlays, rail boards, web control, and just enough automation to behave like a tiny appliance.
 
@@ -54,7 +55,7 @@ browser panes; explicit zoom is still available with horizontal scrolling.
 Eight new scenes are available for manual review: Night Train, Aquarium, Pixel
 City, Breakout, Weather Window, Moonlit Landscape, Two Cats and Agile Power.
 See [the scene guide and offline animation gallery instructions](docs/new-scenes.md)
-and [the Home Dashboard API contract](docs/home-dashboard-advent-api.md).
+and [the read-only Board feed](docs/home-dashboard-advent-api.md).
 They do not enter automatic rotation until `ADVENT_NEW_SCENES_IN_ROTATION=true`.
 
 ## Backends
@@ -213,6 +214,10 @@ The rail env var names are legacy from the original corridor this scene targeted
 
 ## Appliance / Pi Deploy
 
+Pi deployment is manual. `./dev release` reports the available workflow without running it.
+For the existing Pi 4, review [the application-only rollout decision](docs/adr/0023-roll-out-reviewed-scenes-on-the-existing-pi4.md)
+before replacing software. The workflow below requires a configured runner and can change the service unit.
+
 This repo includes a GitHub Actions deployment path aimed at a self-hosted runner living on the Pi itself.
 
 Included workflows:
@@ -269,13 +274,22 @@ sudo chmod 600 /etc/advent/advent.env
 
 ## Development
 
-Validate the checked-in assets and manifest references with:
+Use Python 3.9 or later, Git, the .NET 10 SDK and Node.js (CI uses Node 22).
+Run `dotnet restore advent.sln` on a fresh checkout or after dependency changes.
+The six commands below work offline after restore. Append `--json` to any command for structured output.
 
-```bash
-./scripts/validate-assets.sh
-```
+| Command | Result |
+| --- | --- |
+| `./dev doctor` | Check tool versions and restored project files. |
+| `./dev status` | Show the local branch, revision and change count. |
+| `./dev impact` | List changes since branching from `origin/main` and the checks available for this display. |
+| `./dev check` | Run the .NET suite, including asset checks, and test preview sizing in Node. |
+| `./dev preview` | Generate a [fixture gallery](docs/new-scenes.md#offline-animation-gallery) in `artifacts/scene-gallery/index.html`. |
+| `./dev release` | Explain manual Pi deployment without publishing, installing or contacting a device. |
 
-The simulator is usually the fastest way to iterate on scene timing, layout, and legibility before moving to real hardware.
+Open the gallery file directly. It uses synthetic household and weather data.
+The [simulator](#simulator) is a separate mode that can run configured providers and the web interface.
+For an asset-only check, use `./scripts/validate-assets.sh`.
 
 ## Why This Repo Exists
 
