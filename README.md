@@ -276,6 +276,13 @@ sudo chmod 600 /etc/advent/advent.env
 
 Use Python 3.9 or later, Git, the .NET 10 SDK and Node.js (CI uses Node 22).
 Run `dotnet restore advent.sln` on a fresh checkout or after dependency changes.
+
+ImageSharp 3.2 requires a [Six Labors build licence](https://sixlabors.com/posts/security-support-and-license-enforcement/)
+for Release builds. The assembly name is `advent`. Keep private keys outside the checkout and set
+`SixLaborsLicenseFile` to the supplied file path on the build host. Only publisher-approved,
+assembly-scoped public community keys may be shared with contributors. Never paste a private key in an issue or commit.
+For local development without a Release key, use `dotnet test advent.Tests/advent.Tests.csproj -c Debug`
+and `node scripts/test-preview.mjs`. Release checks still require the licence.
 The six commands below work offline after restore. Append `--json` to any command for structured output.
 
 | Command | Result |
